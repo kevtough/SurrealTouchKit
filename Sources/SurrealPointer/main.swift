@@ -6,11 +6,13 @@
 import AppKit
 import SurrealTouchKit
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let engine = PointerEngine(settings: .load())
     private var statusItem: NSStatusItem!
     private var statusLines: [NSMenuItem] = []
     private var refresh: Timer?
+    private lazy var window = StatusWindowController(engine: engine)
 
     func applicationDidFinishLaunching(_ note: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -21,6 +23,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let t = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in self?.updateStatus() }
         RunLoop.main.add(t, forMode: .common)
         refresh = t
+        window.show()
+    }
+
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        window.show()
+        return true
     }
 
     func applicationWillTerminate(_ note: Notification) { engine.synth.releaseAll() }
@@ -52,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
+        menu.addItem(action("Show Window", key: "1") { [weak self] in self?.window.show() })
         menu.addItem(toggle("Enabled", engine.settings.enabled, key: "e") { $0.enabled.toggle() })
         menu.addItem(action("Recentre aim (or click the stick)", key: "r") { [weak self] in self?.engine.recentre() })
         menu.addItem(.separator())
@@ -179,11 +188,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func fire(_ sender: NSMenuItem) { handlers[ObjectIdentifier(sender)]?() }
 }
 
-let app = NSApplication.shared
-let delegate = AppDelegate()
-app.delegate = delegate
-app.setActivationPolicy(.regular)   // Dock icon + app menu, so it can't get lost behind the notch
-app.run()
+MainActor.assumeIsolated {
+    let app = NSApplication.shared
+    let delegate = AppDelegate()
+    app.delegate = delegate
+    app.setActivationPolicy(.regular)   // Dock icon + app menu, so it can't get lost behind the notch
+    app.run()
+    _ = delegate
+}
 #else
 print("SurrealPointer runs on macOS only.")
 #endif
