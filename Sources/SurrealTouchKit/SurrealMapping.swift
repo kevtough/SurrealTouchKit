@@ -1,8 +1,8 @@
 import Foundation
 import simd
 
-/// The protocol details that still need confirming on hardware, kept in one adjustable place.
-/// Defaults are best guesses; change them once a `surreal-sniff` log settles each one.
+/// Protocol details that differ between guesses, kept in one adjustable place.
+/// Defaults match a hardware log (Surreal Touch ST1L/ST1R, firmware 0.6.7).
 public struct SurrealMapping: Codable, Equatable, Sendable {
     public init() {}
 
@@ -22,7 +22,8 @@ public struct SurrealMapping: Codable, Equatable, Sendable {
     public enum QuaternionOrder: String, Codable, CaseIterable, Sendable {
         case xyzw, wxyz
     }
-    /// Component order of the four quaternion floats.
+    /// Component order of the four quaternion floats. Hardware log: x, y, z, w
+    /// (matches the body-frame gyro in floats 11–13 of the pose packet).
     public var quaternionOrder: QuaternionOrder = .xyzw
 
     public enum Axis: String, Codable, CaseIterable, Sendable {
@@ -39,9 +40,9 @@ public struct SurrealMapping: Codable, Equatable, Sendable {
             }
         }
     }
-    /// Local controller axis that points out of the controller's nose.
-    public var forwardAxis: Axis = .negZ
-    /// Local controller axis that points up out of the top of the controller.
+    /// Local controller axis that points out of the controller's nose. Hardware log: +Z.
+    public var forwardAxis: Axis = .posZ
+    /// Local controller axis that points up out of the top of the controller. Hardware log: +Y.
     public var upAxis: Axis = .posY
 
     func isPressed(_ bit: Int, in bits: UInt8) -> Bool {

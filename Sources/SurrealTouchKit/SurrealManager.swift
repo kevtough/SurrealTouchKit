@@ -105,9 +105,9 @@ public final class SurrealManager: NSObject, CBCentralManagerDelegate, CBPeriphe
     }
 
     public func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        print("[Surreal] disconnected \(p.name ?? "?")")
-        peripherals.removeValue(forKey: p.identifier)
-        states.removeValue(forKey: p.identifier)
+        print("[Surreal] disconnected \(p.name ?? "?") — will reconnect when it wakes")
+        // Controllers sleep when idle. Keep a pending connection so they come back on their own.
+        if peripherals[p.identifier] != nil { c.connect(p) }
     }
 
     // MARK: - Data

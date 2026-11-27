@@ -4,7 +4,7 @@ An open, unofficial Swift driver for **Surreal Touch** 6DoF controllers on visio
 
 Surreal's official SDK is Unity-only and ships its core as a closed library. SurrealTouchKit talks to the controllers directly over Bluetooth LE with plain CoreBluetooth, so native SwiftUI / RealityKit apps — and Macs — can use them.
 
-> **Status: experimental.** The Bluetooth layout was derived from Surreal's Apache-2.0 SDK ([github.com/surreal-interactive/SDK](https://github.com/surreal-interactive/SDK)) and has not yet been tested on hardware. See [PROTOCOL.md](PROTOCOL.md) for what is confirmed and what still needs testing. Reports from controller owners are very welcome.
+> **Status: experimental.** The Bluetooth layout was derived from Surreal's Apache-2.0 SDK ([github.com/surreal-interactive/SDK](https://github.com/surreal-interactive/SDK)) and checked on hardware with `surreal-sniff` (buttons, hand, pose layout and axes). See [PROTOCOL.md](PROTOCOL.md) for what is confirmed and what still needs testing. Reports from controller owners are very welcome.
 
 > Not affiliated with or endorsed by Surreal Interactive. "Surreal Touch" is their trademark, used here only to describe compatibility.
 

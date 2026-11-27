@@ -80,8 +80,8 @@ public struct SurrealProtocolDecoder: SurrealDecoder {
         return true
     }
 
-    /// Bytes 0–7: int64 timestamp. Bytes 8–35: 7 floats (rotation + position). Byte 36: float.
-    /// Bytes 40–75: three float vectors (likely velocity, angular velocity, acceleration).
+    /// Bytes 0–7: int64 timestamp. Bytes 8–19: position (m). Bytes 20–35: quaternion x, y, z, w.
+    /// Bytes 36–39: confidence. Bytes 40–75: velocity (world, m/s), angular velocity (body, rad/s), acceleration.
     private func decodePose(_ data: Data, into state: inout SurrealControllerState) -> Bool {
         let f = (0..<7).compactMap { data.f32le(8 + $0 * 4) }
         guard f.count == 7 else { return false }
