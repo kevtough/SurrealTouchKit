@@ -17,6 +17,14 @@ final class InputSynth {
         _ = AXIsProcessTrustedWithOptions(opts)
     }
 
+    /// Opens Privacy & Security → Accessibility and shows the app in Finder, so it can be added with "+" if it isn't listed.
+    static func openAccessibilitySettings() {
+        let urls = ["x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility",
+                    "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"]
+        if let url = urls.compactMap(URL.init(string:)).first { NSWorkspace.shared.open(url) }
+        NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+    }
+
     var cursor: CGPoint { CGEvent(source: nil)?.location ?? .zero }
 
     func move(to p: CGPoint) {

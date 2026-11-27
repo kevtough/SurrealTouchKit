@@ -87,7 +87,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !InputSynth.isTrusted {
             menu.addItem(action("Grant Accessibility permission…") {
                 InputSynth.requestTrust()
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                InputSynth.openAccessibilitySettings()
             })
         }
         menu.addItem(NSMenuItem(title: "Quit SurrealPointer", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))

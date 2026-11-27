@@ -53,7 +53,7 @@ final class StatusModel: ObservableObject {
     func recentre() { engine.recentre() }
     func grant() {
         InputSynth.requestTrust()
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        InputSynth.openAccessibilitySettings()
     }
     func hit() {
         hits += 1
