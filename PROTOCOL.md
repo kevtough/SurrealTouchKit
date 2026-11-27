@@ -26,7 +26,9 @@ The SDK subscribes to six-DoF, buttons, echo and control-response. No start comm
 
 **Echo:** every packet received on `6E400004` is written straight back to the same characteristic (write without response). Likely a latency/sync measurement — the driver does the same.
 
-**Hand:** PnP ID (`2A50`) byte 3, signed. Values 0 and 1. *Which is left is Unverified* (driver assumes 0 = left).
+**Hand:** PnP ID (`2A50`) byte 3. **Confirmed on hardware:** 0 = left, 1 = right. The advertised name also carries it (`Surreal Touch L xxxx` / `Surreal Touch R xxxx`).
+
+**Connecting (confirmed on hardware, macOS):** a new host's connection request is ignored until the controller is in pairing mode (hold A+B or X+Y for 3 s, LED blinks green). The Device Information service does not list 1812/HID characteristics to apps; advertising includes 1812, 180F, 180A and the main service.
 
 ## Buttons packet (`…1003`) — Likely
 
@@ -50,7 +52,7 @@ Stick centre value is Unverified; the driver takes the first reading as rest.
 | 36–39 | float32 | scalar passed alongside the pose (likely confidence) |
 | 40–75 | 9 × float32 | three 3-vectors (likely velocity, angular velocity, acceleration) |
 
-The SDK converts these to a rigid transform plus three 3-vectors. *Quaternion position within the 7 floats and component order are Unverified*; the driver detects which 4 floats form a unit quaternion and assumes x, y, z, w order.
+The SDK converts these to a rigid transform plus three 3-vectors. **Confirmed on hardware:** floats 0–2 are position and floats 3–6 the unit quaternion. *Component order is still Unverified*; the driver assumes x, y, z, w.
 
 Pose is in the controller's own SLAM frame (the controllers track themselves with onboard cameras), not the headset's.
 

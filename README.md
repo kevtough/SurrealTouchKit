@@ -50,7 +50,7 @@ The controllers track themselves, so their rotation and position are in their ow
 ## Pairing
 
 - **Vision Pro / iPhone:** pair in Settings → Bluetooth. `SurrealManager` finds already-paired controllers automatically.
-- **Mac:** unpair from the headset first (they connect to one device at a time), then run your app or `surreal-sniff`.
+- **Mac:** start your app or `surreal-sniff`, then put each controller in pairing mode (hold **A+B** or **X+Y** for 3 s until the LED blinks green). Outside pairing mode the controllers ignore connection requests from a new Mac.
 
 ## surreal-sniff (Mac)
 

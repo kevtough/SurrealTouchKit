@@ -56,7 +56,8 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         guard !name.isEmpty || isSurreal else { return }
         seen.insert(p.identifier)
         let services = serviceList.map(\.uuidString).joined(separator: ",")
-        print("FOUND  \(name)\(isSurreal ? "  <-- SURREAL" : "")  rssi=\(rssi)  services=\(services.isEmpty ? "-" : services)")
+        let connectable = (ad[CBAdvertisementDataIsConnectable] as? NSNumber).map { $0.boolValue ? "yes" : "NO" } ?? "?"
+        print("FOUND  \(name)\(isSurreal ? "  <-- SURREAL" : "")  rssi=\(rssi)  connectable=\(connectable)  services=\(services.isEmpty ? "-" : services)")
 
         let lower = name.lowercased()
         let autoMatch = isSurreal || nameHints.contains { lower.contains($0) }
@@ -67,15 +68,18 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         connect(p)
     }
 
-    /// Connects, and reports (then retries) if the link hasn't come up after 8 seconds.
-    private func connect(_ p: CBPeripheral, attempt: Int = 1) {
-        central.connect(p)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+    /// Connects and leaves the request pending (CoreBluetooth never times out), reporting every 10 s.
+    private func connect(_ p: CBPeripheral) {
+        if p.state == .disconnected { central.connect(p) }
+        waitReport(p, seconds: 10)
+    }
+
+    private func waitReport(_ p: CBPeripheral, seconds: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
             guard let self, p.state != .connected else { return }
-            print("STILL CONNECTING \(p.name ?? "?") after \(attempt * 8)s (state \(p.state.rawValue)). " +
-                  "If this repeats: pair it in System Settings → Bluetooth, make sure Vision Pro is off, then rerun.")
-            self.central.cancelPeripheralConnection(p)
-            if attempt < 5 { self.connect(p, attempt: attempt + 1) }
+            print("STILL CONNECTING \(p.name ?? "?") after \(seconds)s (state \(p.state.rawValue))")
+            if p.state == .disconnected { self.central.connect(p) }
+            if seconds < 300 { self.waitReport(p, seconds: seconds + 10) }
         }
     }
 
@@ -85,11 +89,11 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
-        print("FAILED \(p.name ?? "?"): \(error?.localizedDescription ?? "unknown")")
+        print("FAILED \(p.name ?? "?"): \(error.map { "\($0)" } ?? "unknown")")
     }
 
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        print("DISCONNECTED \(p.name ?? "?") \(error?.localizedDescription ?? "")")
+        print("DISCONNECTED \(p.name ?? "?") \(error.map { "\($0)" } ?? "")")
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
