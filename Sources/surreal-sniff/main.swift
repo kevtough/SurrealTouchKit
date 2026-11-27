@@ -3,10 +3,12 @@
 //   swift run surreal-sniff              -> list nearby named devices
 //   swift run surreal-sniff <name>       -> connect to devices whose name contains <name> and log all data
 //   swift run surreal-sniff auto         -> connect to anything advertising the Surreal service
+//                                           (or whose name contains "surreal" / "svr")
 // Unpair the controllers from Vision Pro first. Allow Terminal Bluetooth access when macOS asks.
 
 import Foundation
 import CoreBluetooth
+setvbuf(stdout, nil, _IOLBF, 0)
 
 final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private var central: CBCentralManager!
@@ -17,7 +19,8 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     private let filter = CommandLine.arguments.dropFirst().first?.lowercased()
     private let start = Date()
     private var lastDecoded: [String: String] = [:]
-    private var lastPoseLog = Date.distantPast
+    private var lastPoseLog: [UUID: Date] = [:]
+    private let nameHints = ["surreal", "svr"]
 
     override init() {
         super.init()
@@ -51,7 +54,9 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         let services = serviceList.map(\.uuidString).joined(separator: ",")
         print("FOUND  \(name)\(isSurreal ? "  <-- SURREAL" : "")  rssi=\(rssi)  services=\(services.isEmpty ? "-" : services)")
 
-        guard let filter, name.lowercased().contains(filter) || (filter == "auto" && isSurreal) else { return }
+        let lower = name.lowercased()
+        let autoMatch = isSurreal || nameHints.contains { lower.contains($0) }
+        guard let filter, lower.contains(filter) || (filter == "auto" && autoMatch) else { return }
         peripherals[p.identifier] = p
         p.delegate = self
         print("CONNECT \(name)")
@@ -100,8 +105,15 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         }
         if id == "6E401003-B5A3-F393-E0A9-E50E24DCCA9E", data.count >= 13 {
             let b = [UInt8](data)
-            let line = "BUTTONS bits=\(String(b[8], radix: 2)) trigger=\(b[9]) grip=\(b[10]) x=\(b[11]) y=\(b[12])"
-            if line != lastDecoded[id] { lastDecoded[id] = line; print("\(p.name ?? "?") \(line)") }
+            let bits = String(String(b[8], radix: 2).reversed()).padding(toLength: 8, withPad: "0", startingAt: 0)
+            let line = "BUTTONS bits(0→7)=\(bits) raw=0x\(String(format: "%02x", b[8])) trigger=\(b[9]) grip=\(b[10]) x=\(b[11]) y=\(b[12])"
+            let key = "\(p.identifier)/\(id)"
+            if line != lastDecoded[key] { lastDecoded[key] = line; print("\(p.name ?? "?") \(line)") }
+            return
+        }
+        if id == "2A50", data.count >= 4 {
+            print("\(p.name ?? "?") HAND byte3=\(Int8(bitPattern: data[data.startIndex + 3]))  pnp=\(data.map { String(format: "%02x", $0) }.joined(separator: " "))")
+            return
         }
         if id == "6E401002-B5A3-F393-E0A9-E50E24DCCA9E", data.count >= 36 {
             let f = (0..<7).map { i -> Float in
@@ -110,8 +122,8 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             let n1 = sqrt(f[0]*f[0] + f[1]*f[1] + f[2]*f[2] + f[3]*f[3])
             let n2 = sqrt(f[3]*f[3] + f[4]*f[4] + f[5]*f[5] + f[6]*f[6])
             let now = Date()
-            if now.timeIntervalSince(lastPoseLog) > 0.25 {
-                lastPoseLog = now
+            if now.timeIntervalSince(lastPoseLog[p.identifier] ?? .distantPast) > 0.25 {
+                lastPoseLog[p.identifier] = now
                 print(String(format: "%@ POSE %.3f %.3f %.3f %.3f %.3f %.3f %.3f  |q1|=%.3f |q2|=%.3f",
                              p.name ?? "?", f[0], f[1], f[2], f[3], f[4], f[5], f[6], n1, n2))
             }

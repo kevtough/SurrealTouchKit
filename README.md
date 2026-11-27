@@ -4,7 +4,7 @@ An open, unofficial Swift driver for **Surreal Touch** 6DoF controllers on visio
 
 Surreal's official SDK is Unity-only and ships its core as a closed library. SurrealTouchKit talks to the controllers directly over Bluetooth LE with plain CoreBluetooth, so native SwiftUI / RealityKit apps — and Macs — can use them.
 
-> **Status: experimental.** The Bluetooth layout was recovered from Surreal's SDK library and has not yet been fully verified on hardware. See [PROTOCOL.md](PROTOCOL.md) for what is confirmed and what still needs testing. Reports from controller owners are very welcome.
+> **Status: experimental.** The Bluetooth layout was derived from Surreal's Apache-2.0 SDK ([github.com/surreal-interactive/SDK](https://github.com/surreal-interactive/SDK)) and has not yet been tested on hardware. See [PROTOCOL.md](PROTOCOL.md) for what is confirmed and what still needs testing. Reports from controller owners are very welcome.
 
 > Not affiliated with or endorsed by Surreal Interactive. "Surreal Touch" is their trademark, used here only to describe compatibility.
 
@@ -59,6 +59,20 @@ swift run surreal-sniff auto
 ```
 
 Lists controllers, connects, and prints decoded buttons and pose. Allow Terminal Bluetooth access when asked (System Settings → Privacy & Security → Bluetooth).
+
+## SurrealPointer (Mac menu-bar app)
+
+Use a controller as a mouse: point to move the cursor, trigger to click, grip to right-click,
+stick for W/A/S/D, stick click (or ⌘R in the menu) to recentre.
+
+```
+scripts/build-pointer-app.sh && open build/SurrealPointer.app
+```
+
+It asks for Bluetooth and Accessibility permission (Accessibility is needed to send mouse and key events).
+Set `SIGN_IDENTITY` to your codesigning identity so the Accessibility grant survives rebuilds.
+The unverified protocol details (button bits, hand byte, quaternion order, forward/up axis) can be
+changed from the menu under **Protocol mapping**, or in code with `SurrealProtocolDecoder(mapping:)`.
 
 ## Help verify the protocol
 

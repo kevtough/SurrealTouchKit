@@ -1,12 +1,14 @@
 # Surreal Touch Bluetooth protocol (unofficial)
 
-Recovered by inspecting the symbols, strings and parsing code in Surreal's public SDK library
-(`xr_subsystem_provider_framework_xros-arm64-apple-xros1.0-fl.a`, classes `HIDPeripheralDelegate`,
-`HIDCentralManagerDelegate`, `CoreBluetoothSystem`). No code from that library is included here.
+Derived from Surreal's Apache-2.0 SDK ([github.com/surreal-interactive/SDK](https://github.com/surreal-interactive/SDK)).
+No code from that SDK is included here; only the UUIDs and packet layouts below.
 
-Confidence: **Certain** = read directly; **Likely** = derived from parsing code; **Unverified** = needs hardware.
+**Not yet tested on hardware.** Every entry below comes from reading the SDK library. Nothing is
+marked certain until a `surreal-sniff` log confirms it.
 
-## GATT layout — Certain
+Confidence: **Read from the library** = taken directly from the SDK library; **Likely** = derived from parsing code; **Unverified** = needs hardware.
+
+## GATT layout — Read from the library
 
 | Role | UUID | Properties |
 |---|---|---|
@@ -48,12 +50,12 @@ Stick centre value is Unverified; the driver takes the first reading as rest.
 | 36–39 | float32 | scalar passed alongside the pose (likely confidence) |
 | 40–75 | 9 × float32 | three 3-vectors (likely velocity, angular velocity, acceleration) |
 
-The SDK converts these to a rigid transform (`Rigid3d`) plus three `Vector3d`. *Quaternion position within the 7 floats and component order are Unverified*; the driver detects which 4 floats form a unit quaternion and assumes x, y, z, w order.
+The SDK converts these to a rigid transform plus three 3-vectors. *Quaternion position within the 7 floats and component order are Unverified*; the driver detects which 4 floats form a unit quaternion and assumes x, y, z, w order.
 
 Pose is in the controller's own SLAM frame (the controllers track themselves with onboard cameras), not the headset's.
 
 ## Not yet decoded
 
-- TLV command format on `…1004` (haptics: `SendHapticMode:Duration:`, continuous haptics, NTP time sync)
+- TLV command format on `…1004` (haptics, time sync)
 - JSON messages (button calibration, VIO state queries)
 - Gesture transform characteristic

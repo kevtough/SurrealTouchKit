@@ -9,12 +9,13 @@ public protocol SurrealDecoder {
     func decode(characteristic: CBUUID, data: Data, into state: inout SurrealControllerState) -> Bool
 }
 
-/// Surreal Touch GATT layout, recovered from Surreal's own SDK library (HIDPeripheralDelegate / CoreBluetoothSystem).
+/// Surreal Touch GATT layout, derived from Surreal's Apache-2.0 SDK (github.com/surreal-interactive/SDK).
+/// Not yet tested on hardware.
 ///
 /// Confidence:
-/// - UUIDs: certain (read directly from the library).
+/// - UUIDs: read from the library.
 /// - Buttons packet: high (byte offsets read from the parser).
-/// - Pose packet: offsets high, quaternion component order is a best guess — verify with surreal_sniff.swift.
+/// - Pose packet: offsets high, quaternion component order is a best guess — verify with surreal-sniff.
 public enum SurrealGATT {
     public static let service        = CBUUID(string: "6E401001-B5A3-F393-E0A9-E50E24DCCA9E")
     public static let sixDof         = CBUUID(string: "6E401002-B5A3-F393-E0A9-E50E24DCCA9E") // notify: pose stream
@@ -28,9 +29,12 @@ public enum SurrealGATT {
 }
 
 public struct SurrealProtocolDecoder: SurrealDecoder {
-    public init() {}
+    /// Unverified details (button bits, hand byte, quaternion order, forward axis).
+    public var mapping: SurrealMapping
 
-    public var forwardAxis: SIMD3<Float> { SIMD3(0, 0, -1) }   // Confirm once pose decodes.
+    public init(mapping: SurrealMapping = SurrealMapping()) { self.mapping = mapping }
+
+    public var forwardAxis: SIMD3<Float> { mapping.forwardAxis.vector }
 
     public func decode(characteristic: CBUUID, data: Data, into state: inout SurrealControllerState) -> Bool {
         switch characteristic {
@@ -43,7 +47,9 @@ public struct SurrealProtocolDecoder: SurrealDecoder {
         case SurrealGATT.pnpID:
             guard let hand = data.u8(3) else { return false }
             state.handType = Int(Int8(bitPattern: hand))
-            state.hand = hand == 0 ? .left : (hand == 1 ? .right : .unknown)   // 0/1 mapping is a guess — swap if reversed.
+            let zero: SurrealControllerState.Hand = mapping.handZeroIsLeft ? .left : .right
+            let one: SurrealControllerState.Hand = mapping.handZeroIsLeft ? .right : .left
+            state.hand = hand == 0 ? zero : (hand == 1 ? one : .unknown)
             return true
         default:
             return false
@@ -56,11 +62,11 @@ public struct SurrealProtocolDecoder: SurrealDecoder {
               let x = data.u8(11), let y = data.u8(12) else { return false }
 
         state.buttonBits = bits
-        // Bit meaning not labelled in the SDK; this order is a guess — check with the logger.
-        state.primaryButton   = bits & 0x01 != 0
-        state.secondaryButton = bits & 0x02 != 0
-        state.thumbstickClick = bits & 0x04 != 0
-        state.menu            = bits & 0x08 != 0
+        // Bit meaning not labelled in the SDK; set in `mapping` once the logger confirms it.
+        state.primaryButton   = mapping.isPressed(mapping.primaryBit, in: bits)
+        state.secondaryButton = mapping.isPressed(mapping.secondaryBit, in: bits)
+        state.thumbstickClick = mapping.isPressed(mapping.thumbstickBit, in: bits)
+        state.menu            = mapping.isPressed(mapping.menuBit, in: bits)
         state.trigger = Float(trigger) / 255
         state.grip = Float(grip) / 255
 
@@ -86,15 +92,22 @@ public struct SurrealProtocolDecoder: SurrealDecoder {
 
         // Work out which block is the rotation by its length (a rotation quaternion has length 1).
         if isUnit(quatFirst) {
-            state.orientation = simd_quatf(ix: f[0], iy: f[1], iz: f[2], r: f[3])
+            state.orientation = quaternion(quatFirst)
             state.position = SIMD3(f[4], f[5], f[6])
         } else if isUnit(quatLast) {
-            state.orientation = simd_quatf(ix: f[3], iy: f[4], iz: f[5], r: f[6])
+            state.orientation = quaternion(quatLast)
             state.position = SIMD3(f[0], f[1], f[2])
         } else {
             return false
         }
         state.poseConfidence = data.f32le(36)
         return true
+    }
+
+    private func quaternion(_ v: SIMD4<Float>) -> simd_quatf {
+        switch mapping.quaternionOrder {
+        case .xyzw: simd_quatf(ix: v[0], iy: v[1], iz: v[2], r: v[3])
+        case .wxyz: simd_quatf(ix: v[1], iy: v[2], iz: v[3], r: v[0])
+        }
     }
 }
