@@ -111,7 +111,8 @@ final class PointerEngine {
         }
         let m = settings.mapping
         let f = m.forwardAxis.vector, u = m.upAxis.vector
-        let r = simd_cross(f, u)
+        // Controller's right-hand side. Hardware test: cross(up, forward) gives the correct screen direction.
+        let r = simd_cross(u, f)
         guard simd_length(r) > 0.5 else { return }   // forward and up set to the same line
 
         // Forward direction now, seen from the controller's frame at recentre time.
