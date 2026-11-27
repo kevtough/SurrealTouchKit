@@ -45,6 +45,10 @@ final class PointerEngine {
     // MARK: - Controllers
 
     func hand(of s: SurrealControllerState) -> SurrealControllerState.Hand {
+        // The advertised name ("Surreal Touch L 4B9E") is the most reliable source.
+        let words = s.name.lowercased().split(separator: " ")
+        if words.contains("l") { return .left }
+        if words.contains("r") { return .right }
         guard let t = s.handType else { return s.hand }
         switch t {
         case 0: return settings.mapping.handZeroIsLeft ? .left : .right
