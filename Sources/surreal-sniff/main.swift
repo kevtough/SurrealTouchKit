@@ -93,7 +93,8 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
     }
 
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
-        print("DISCONNECTED \(p.name ?? "?") \(error.map { "\($0)" } ?? "")")
+        print("DISCONNECTED \(p.name ?? "?") \(error.map { "\($0)" } ?? "") — reconnecting when it wakes")
+        if peripherals[p.identifier] != nil { connect(p) }
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
@@ -136,16 +137,17 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
             return
         }
         if id == "6E401002-B5A3-F393-E0A9-E50E24DCCA9E", data.count >= 36 {
-            let f = (0..<7).map { i -> Float in
+            let f = (0..<min(17, (data.count - 8) / 4)).map { i -> Float in
                 data.subdata(in: (8 + i * 4)..<(12 + i * 4)).withUnsafeBytes { $0.loadUnaligned(as: Float.self) }
             }
             let n1 = sqrt(f[0]*f[0] + f[1]*f[1] + f[2]*f[2] + f[3]*f[3])
             let n2 = sqrt(f[3]*f[3] + f[4]*f[4] + f[5]*f[5] + f[6]*f[6])
             let now = Date()
-            if now.timeIntervalSince(lastPoseLog[p.identifier] ?? .distantPast) > 0.25 {
+            if now.timeIntervalSince(lastPoseLog[p.identifier] ?? .distantPast) > 0.1 {
                 lastPoseLog[p.identifier] = now
-                print(String(format: "%@ POSE %.3f %.3f %.3f %.3f %.3f %.3f %.3f  |q1|=%.3f |q2|=%.3f",
-                             p.name ?? "?", f[0], f[1], f[2], f[3], f[4], f[5], f[6], n1, n2))
+                let extra = f.dropFirst(7).map { String(format: "%.4f", $0) }.joined(separator: " ")
+                print(String(format: "%8.3f %@ POSE %.4f %.4f %.4f %.4f %.4f %.4f %.4f  |q1|=%.3f |q2|=%.3f  extra %@",
+                             now.timeIntervalSince(start), p.name ?? "?", f[0], f[1], f[2], f[3], f[4], f[5], f[6], n1, n2, extra))
             }
             return
         }
