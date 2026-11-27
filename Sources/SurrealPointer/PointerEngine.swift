@@ -31,8 +31,8 @@ final class PointerEngine {
     }()
 
     /// Writes aim data to ~/Documents/surreal_pointer_debug.txt (10 lines a second) while aiming is being tuned.
-    private func debugLog(_ line: String) {
-        guard Date().timeIntervalSince(lastDebug) > 0.1 else { return }
+    private func debugLog(_ line: String, force: Bool = false) {
+        guard force || Date().timeIntervalSince(lastDebug) > 0.1 else { return }
         lastDebug = Date()
         let stamp = String(format: "%.1f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000))
         debugFile?.write((stamp + line + "\n").data(using: .utf8)!)
@@ -52,7 +52,7 @@ final class PointerEngine {
 
     /// Next pose becomes "pointing at the centre of the screen".
     func recentre() {
-        debugLog("RECENTRE")
+        debugLog("RECENTRE", force: true)
         lastDebug = .distantPast
         reference = nil
         smoothed = nil
@@ -123,7 +123,8 @@ final class PointerEngine {
     /// Heading and elevation of the controller's nose in the tracking world (+Y up), radians.
     private func heading(_ q: simd_quatf) -> (yaw: Float, pitch: Float) {
         let fw = q.act(settings.mapping.forwardAxis.vector)
-        return (atan2(fw.x, -fw.z), asin(min(max(fw.y, -1), 1)))
+        // The tracking world is left-handed (Unity-style, +Y up): facing -Z, the right-hand side is -X.
+        return (atan2(-fw.x, -fw.z), asin(min(max(fw.y, -1), 1)))
     }
 
     private func moveCursor(_ q: simd_quatf) {
