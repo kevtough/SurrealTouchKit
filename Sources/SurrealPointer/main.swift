@@ -74,6 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let axes = SurrealMapping.Axis.allCases.map { ($0.rawValue, $0) }
         sub.addItem(choice("Forward axis", axes, m.forwardAxis) { $0.mapping.forwardAxis = $1 })
         sub.addItem(choice("Up axis", axes, m.upAxis) { $0.mapping.upAxis = $1 })
+        sub.addItem(choice("Stick forward is", [("Raw Y towards 0", true), ("Raw Y towards 255", false)], m.stickYZeroIsUp) { $0.mapping.stickYZeroIsUp = $1 })
         sub.addItem(.separator())
         let bits = [("None", -1)] + (0...7).map { ("Bit \($0)", $0) }
         sub.addItem(choice("Primary (A/X) button", bits, m.primaryBit) { $0.mapping.primaryBit = $1 })

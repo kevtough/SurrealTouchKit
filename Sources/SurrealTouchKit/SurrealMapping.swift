@@ -7,10 +7,14 @@ public struct SurrealMapping: Codable, Equatable, Sendable {
     public init() {}
 
     /// Bit index (0–7) in buttons byte 8 for each button. -1 disables a button.
+    /// Hardware log: A/X = bit 0, B/Y = bit 1, stick click = bit 3. The menu button was never reported.
     public var primaryBit = 0
     public var secondaryBit = 1
-    public var thumbstickBit = 2
-    public var menuBit = 3
+    public var thumbstickBit = 3
+    public var menuBit = -1
+
+    /// True if a raw stick Y below centre (towards 0) means pushed forward/up, as in standard HID.
+    public var stickYZeroIsUp = true
 
     /// PnP ID (2A50) byte 3: true if 0 means left (and 1 right).
     public var handZeroIsLeft = true

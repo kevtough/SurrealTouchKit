@@ -56,7 +56,7 @@ public struct SurrealProtocolDecoder: SurrealDecoder {
         }
     }
 
-    /// Bytes 0–7: int64 timestamp. Byte 8: button bits 0–3. Byte 9: trigger. Byte 10: grip. Bytes 11–12: stick X/Y.
+    /// Bytes 0–7: int64 timestamp. Byte 8: button bits. Byte 9: trigger (0–127). Byte 10: grip (0–127). Bytes 11–12: stick X/Y (centre 128).
     private func decodeButtons(_ data: Data, into state: inout SurrealControllerState) -> Bool {
         guard let bits = data.u8(8), let trigger = data.u8(9), let grip = data.u8(10),
               let x = data.u8(11), let y = data.u8(12) else { return false }
@@ -67,14 +67,14 @@ public struct SurrealProtocolDecoder: SurrealDecoder {
         state.secondaryButton = mapping.isPressed(mapping.secondaryBit, in: bits)
         state.thumbstickClick = mapping.isPressed(mapping.thumbstickBit, in: bits)
         state.menu            = mapping.isPressed(mapping.menuBit, in: bits)
-        state.trigger = Float(trigger) / 255
-        state.grip = Float(grip) / 255
+        // Hardware log: trigger and grip run 0–127; the stick rests at exactly 128 and spans 0–255.
+        state.trigger = min(Float(trigger) / 127, 1)
+        state.grip = min(Float(grip) / 127, 1)
 
-        // Stick centre unknown (128-centred or signed). Take the first reading as rest position.
         let raw = SIMD2(Float(x), Float(y))
-        if state.stickCentre == nil { state.stickCentre = raw }
-        let centre = state.stickCentre ?? SIMD2(128, 128)
-        var stick = (raw - centre) / 127
+        state.stickCentre = SIMD2(128, 128)
+        var stick = (raw - SIMD2(128, 128)) / 127
+        if mapping.stickYZeroIsUp { stick.y = -stick.y }   // +y = pushed forward
         stick = simd_clamp(stick, SIMD2(repeating: -1), SIMD2(repeating: 1))
         state.thumbstick = simd_length(stick) < 0.08 ? .zero : stick   // dead zone
         return true
