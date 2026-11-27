@@ -23,6 +23,20 @@ final class PointerEngine {
     private var smoothed: CGPoint?
     private var lastStickClick = false
     private var timer: Timer?
+    private var lastDebug = Date.distantPast
+    private lazy var debugFile: FileHandle? = {
+        let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/surreal_pointer_debug.txt")
+        FileManager.default.createFile(atPath: url.path, contents: nil)
+        return try? FileHandle(forWritingTo: url)
+    }()
+
+    /// Writes aim data to ~/Documents/surreal_pointer_debug.txt (10 lines a second) while aiming is being tuned.
+    private func debugLog(_ line: String) {
+        guard Date().timeIntervalSince(lastDebug) > 0.1 else { return }
+        lastDebug = Date()
+        let stamp = String(format: "%.1f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000))
+        debugFile?.write((stamp + line + "\n").data(using: .utf8)!)
+    }
 
     init(settings: PointerSettings) {
         self.settings = settings
@@ -38,6 +52,8 @@ final class PointerEngine {
 
     /// Next pose becomes "pointing at the centre of the screen".
     func recentre() {
+        debugLog("RECENTRE")
+        lastDebug = .distantPast
         reference = nil
         smoothed = nil
     }
@@ -104,21 +120,24 @@ final class PointerEngine {
         synth.setKey(2, down: on && x > t)     // D
     }
 
+    /// Heading and elevation of the controller's nose in the tracking world (+Y up), radians.
+    private func heading(_ q: simd_quatf) -> (yaw: Float, pitch: Float) {
+        let fw = q.act(settings.mapping.forwardAxis.vector)
+        return (atan2(fw.x, -fw.z), asin(min(max(fw.y, -1), 1)))
+    }
+
     private func moveCursor(_ q: simd_quatf) {
+        // Aim from world heading/elevation, so twisting the wrist doesn't move the cursor.
+        let now = heading(q)
         guard let ref = reference else {
             reference = q
             return
         }
-        let m = settings.mapping
-        let f = m.forwardAxis.vector, u = m.upAxis.vector
-        // Controller's right-hand side. Hardware test: cross(up, forward) gives the correct screen direction.
-        let r = simd_cross(u, f)
-        guard simd_length(r) > 0.5 else { return }   // forward and up set to the same line
-
-        // Forward direction now, seen from the controller's frame at recentre time.
-        let v = (ref.inverse * q).act(f)
-        let yaw = atan2(simd_dot(v, r), simd_dot(v, f))
-        let pitch = atan2(simd_dot(v, u), hypot(simd_dot(v, f), simd_dot(v, r)))
+        let zero = heading(ref)
+        var yaw = now.yaw - zero.yaw
+        if yaw > .pi { yaw -= 2 * .pi } else if yaw < -.pi { yaw += 2 * .pi }
+        if settings.invertX { yaw = -yaw }
+        let pitch = now.pitch - zero.pitch
 
         let screen = CGDisplayBounds(CGMainDisplayID())
         let range = max(settings.rangeDegrees, 5) * .pi / 180
@@ -134,6 +153,8 @@ final class PointerEngine {
         if let old = smoothed, abs(old.x - p.x) < 0.25, abs(old.y - p.y) < 0.25 { return }
         smoothed = p
         synth.move(to: p)
+        debugLog(String(format: "yaw %+.1f° pitch %+.1f° -> x %.0f y %.0f  q %.3f %.3f %.3f %.3f",
+                        yaw * 180 / .pi, pitch * 180 / .pi, p.x, p.y, q.imag.x, q.imag.y, q.imag.z, q.real))
     }
 }
 #endif

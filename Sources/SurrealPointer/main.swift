@@ -75,8 +75,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         let s = engine.settings
-        menu.addItem(choice("Aim range", [15, 20, 25, 35, 45].map { ("±\(Int($0))°", Float($0)) }, s.rangeDegrees) { $0.rangeDegrees = $1 })
+        menu.addItem(choice("Aim range (bigger = slower)", [20, 30, 45, 60, 90].map { ("±\(Int($0))°", Float($0)) }, s.rangeDegrees) { $0.rangeDegrees = $1 })
         menu.addItem(choice("Smoothing", [("Off", 0), ("Low", 0.3), ("Medium", 0.5), ("High", 0.75)], s.smoothing) { $0.smoothing = $1 })
+        menu.addItem(toggle("Invert horizontal", s.invertX) { $0.invertX.toggle() })
         menu.addItem(toggle("Invert vertical", s.invertY) { $0.invertY.toggle() })
         menu.addItem(toggle("Grip = right click", s.gripRightClick) { $0.gripRightClick.toggle() })
         menu.addItem(toggle("Stick = WASD", s.wasdEnabled) { $0.wasdEnabled.toggle() })

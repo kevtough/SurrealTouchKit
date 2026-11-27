@@ -7,9 +7,10 @@ struct PointerSettings: Codable, Equatable {
     var enabled = true
     var mapping = SurrealMapping()
     /// Degrees of controller turn from centre to the screen edge.
-    var rangeDegrees: Float = 25
+    var rangeDegrees: Float = 45
     /// 0 = raw, closer to 1 = smoother but laggier.
     var smoothing: Float = 0.5
+    var invertX = false
     var invertY = false
     /// Trigger press/release thresholds (0–1), with hysteresis.
     var triggerDown: Float = 0.6
@@ -19,7 +20,7 @@ struct PointerSettings: Codable, Equatable {
     var stickThreshold: Float = 0.5
     var wasdEnabled = true
 
-    private static let key = "SurrealPointerSettings"
+    private static let key = "SurrealPointerSettings.v2"
 
     static func load() -> PointerSettings {
         guard let data = UserDefaults.standard.data(forKey: key),
