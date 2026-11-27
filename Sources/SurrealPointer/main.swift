@@ -27,20 +27,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - Menu
 
+    /// The same menu goes in the menu-bar icon and in the app's own "Controller" menu,
+    /// because a crowded menu bar on a notched MacBook can hide the icon.
     private func rebuildMenu() {
         handlers.removeAll()
+        statusLines = []
+        statusItem.menu = makeMenu()
+
+        let main = NSMenu()
+        let appItem = NSMenuItem()
+        let appMenu = NSMenu()
+        appMenu.addItem(NSMenuItem(title: "Quit SurrealPointer", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appItem.submenu = appMenu
+        main.addItem(appItem)
+        let controllerItem = NSMenuItem()
+        let controllerMenu = makeMenu()
+        controllerMenu.title = "Controller"
+        controllerItem.submenu = controllerMenu
+        main.addItem(controllerItem)
+        NSApp.mainMenu = main
+        updateStatus()
+    }
+
+    private func makeMenu() -> NSMenu {
         let menu = NSMenu()
         menu.delegate = self
         menu.addItem(toggle("Enabled", engine.settings.enabled, key: "e") { $0.enabled.toggle() })
         menu.addItem(action("Recentre aim (or click the stick)", key: "r") { [weak self] in self?.engine.recentre() })
         menu.addItem(.separator())
 
-        statusLines = (0..<3).map { _ in
+        let lines = (0..<3).map { _ in
             let item = NSMenuItem(title: "", action: nil, keyEquivalent: "")
             item.isEnabled = false
             return item
         }
-        statusLines.forEach(menu.addItem)
+        lines.forEach(menu.addItem)
+        statusLines += lines
         menu.addItem(.separator())
 
         let s = engine.settings
@@ -60,8 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             })
         }
         menu.addItem(NSMenuItem(title: "Quit SurrealPointer", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
-        statusItem.menu = menu
-        updateStatus()
+        return menu
     }
 
     /// The unverified protocol details, adjustable until a hardware log settles them.
@@ -104,7 +125,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             lines.append(String(format: "%@: bits %@ · trig %.2f · grip %.2f · %@%@",
                                 "\(hand)".capitalized, bits, c.trigger, c.grip, pose, batt))
         }
-        for (i, item) in statusLines.enumerated() {
+        for (n, item) in statusLines.enumerated() {
+            let i = n % 3
             item.title = i < lines.count ? lines[i] : ""
             item.isHidden = i >= lines.count
         }
@@ -113,9 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updateIcon() {
         let active = engine.settings.enabled && engine.controllers.contains(where: \.isFresh)
-        let name = active ? "dot.circle.and.hand.point.up.left.fill" : "dot.circle.and.hand.point.up.left"
+        let name = active ? "dot.circle.and.hand.point.up.left.fill" : "gamecontroller"
         statusItem.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: "SurrealPointer")
-            ?? NSImage(systemSymbolName: "cursorarrow.rays", accessibilityDescription: "SurrealPointer")
     }
 
     // MARK: - Menu helpers
@@ -161,7 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 let app = NSApplication.shared
 let delegate = AppDelegate()
 app.delegate = delegate
-app.setActivationPolicy(.accessory)
+app.setActivationPolicy(.regular)   // Dock icon + app menu, so it can't get lost behind the notch
 app.run()
 #else
 print("SurrealPointer runs on macOS only.")
