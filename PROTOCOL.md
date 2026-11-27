@@ -18,7 +18,7 @@ Confidence: **Confirmed on hardware** = seen in a sniff log; **Read from the lib
 | Control (TLV commands, haptics) | `6E401004-B5A3-F393-E0A9-E50E24DCCA9E` | write |
 | Gesture transform | `6E401005-B5A3-F393-E0A9-E50E24DCCA9E` | write (seen on hardware) |
 | Control response | `6E401006-B5A3-F393-E0A9-E50E24DCCA9E` | notify |
-| Six-DoF echo | `6E400004-B5A3-F393-E0A9-E50E24DCCA9E` | notify + write |
+| Six-DoF echo | `6E400004-B5A3-F393-E0A9-E50E24DCCA9E` | notify + write (not present on firmware 0.6.7) |
 | Device Information | `180A` (2A25 serial, 2A26 firmware, 2A27 hardware, 2A28 software, 2A50 PnP ID) | read |
 | Battery | `180F` / `2A19` | read/notify |
 
