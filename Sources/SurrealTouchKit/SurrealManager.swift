@@ -67,8 +67,10 @@ public final class SurrealManager: NSObject, CBCentralManagerDelegate, CBPeriphe
         var state = SurrealControllerState()
         state.name = p.name ?? "Surreal"
         let lower = state.name.lowercased()
-        if lower.contains("left") || lower.hasSuffix(" l") { state.hand = .left }
-        if lower.contains("right") || lower.hasSuffix(" r") { state.hand = .right }
+        // Controllers advertise as e.g. "Surreal Touch L 4B9E" / "Surreal Touch R 8686".
+        let words = lower.split(separator: " ")
+        if lower.contains("left") || words.contains("l") { state.hand = .left }
+        if lower.contains("right") || words.contains("r") { state.hand = .right }
         states[p.identifier] = state
         p.delegate = self
         central?.connect(p)

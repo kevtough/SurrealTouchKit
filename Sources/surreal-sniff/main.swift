@@ -35,10 +35,14 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         print(filter == nil ? "Listing devices… (Ctrl-C to stop)" : "Looking for '\(filter!)'…")
         c.scanForPeripherals(withServices: nil, options: nil)
         // Controllers already connected to this Mac don't advertise; pick them up directly.
-        for p in c.retrieveConnectedPeripherals(withServices: [CBUUID(string: "6E401001-B5A3-F393-E0A9-E50E24DCCA9E")]) {
+        let known = [CBUUID(string: "6E401001-B5A3-F393-E0A9-E50E24DCCA9E"), CBUUID(string: "1812")]
+        for p in c.retrieveConnectedPeripherals(withServices: known) {
+            let lower = (p.name ?? "").lowercased()
+            let wanted = filter == "auto" ? nameHints.contains { lower.contains($0) } : lower.contains(filter ?? "surreal")
+            guard wanted else { continue }
             print("ALREADY CONNECTED \(p.name ?? "?")")
             if filter != nil, !seen.contains(p.identifier) {
-                seen.insert(p.identifier); peripherals[p.identifier] = p; p.delegate = self; c.connect(p)
+                seen.insert(p.identifier); peripherals[p.identifier] = p; p.delegate = self; connect(p)
             }
         }
     }
@@ -60,7 +64,19 @@ final class Sniffer: NSObject, CBCentralManagerDelegate, CBPeripheralDelegate {
         peripherals[p.identifier] = p
         p.delegate = self
         print("CONNECT \(name)")
-        c.connect(p)
+        connect(p)
+    }
+
+    /// Connects, and reports (then retries) if the link hasn't come up after 8 seconds.
+    private func connect(_ p: CBPeripheral, attempt: Int = 1) {
+        central.connect(p)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in
+            guard let self, p.state != .connected else { return }
+            print("STILL CONNECTING \(p.name ?? "?") after \(attempt * 8)s (state \(p.state.rawValue)). " +
+                  "If this repeats: pair it in System Settings → Bluetooth, make sure Vision Pro is off, then rerun.")
+            self.central.cancelPeripheralConnection(p)
+            if attempt < 5 { self.connect(p, attempt: attempt + 1) }
+        }
     }
 
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
