@@ -32,6 +32,8 @@ final class PointerEngine {
 
     /// Writes aim data to ~/Documents/surreal_pointer_debug.txt (10 lines a second) while aiming is being tuned.
     private func debugLog(_ line: String, force: Bool = false) {
+        // Off unless turned on with: defaults write io.github.surrealtouchkit.SurrealPointer debugLog -bool YES
+        guard UserDefaults.standard.bool(forKey: "debugLog") else { return }
         guard force || Date().timeIntervalSince(lastDebug) > 0.1 else { return }
         lastDebug = Date()
         let stamp = String(format: "%.1f ", Date().timeIntervalSince1970.truncatingRemainder(dividingBy: 10000))
