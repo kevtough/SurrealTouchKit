@@ -23,7 +23,7 @@ In Xcode: **File → Add Package Dependencies…** and enter this repository's U
 Or in `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/kevtough-sudo/SurrealTouchKit.git", branch: "main")
+.package(url: "https://github.com/kevtough/SurrealTouchKit.git", branch: "main")
 ```
 
 Add `NSBluetoothAlwaysUsageDescription` to your app's Info.plist.
